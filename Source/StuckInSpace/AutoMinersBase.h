@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "PlaceableBase.h"
+#include "ElectricityMachineBase.h"
 #include "TimerManager.h"
 #include "AutoMinersBase.generated.h"
 
@@ -12,7 +12,7 @@ class AOreSpawnOutside;
 class UStaticMeshComponent;
 
 UCLASS()
-class STUCKINSPACE_API AAutoMinersBase : public APlaceableBase
+class STUCKINSPACE_API AAutoMinersBase : public AElectricityMachineBase
 {
 	GENERATED_BODY()
 	
@@ -20,9 +20,7 @@ public:
 	// Sets default values for this actor's properties
 	AAutoMinersBase();
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Miner")
-	UStaticMeshComponent* MinerMesh;
-
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
 	AOreSpawnOutside* SpawnPoint = nullptr;
 
@@ -42,6 +40,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Miner")
 	float MiningInterval = 5.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Miner")
+	float ElectricityCost = 1.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Miner")
 	int32 StoredAmount = 0;
@@ -65,5 +66,8 @@ public:
 	void CollectOre(AMyCharacter* Character);
 
 	FTimerHandle MinerTimer;
+
+	bool HasEnoughElectricity() const;
+	bool ConsumeElectricity();
 
 };

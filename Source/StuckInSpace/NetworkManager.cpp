@@ -112,10 +112,6 @@ void ANetworkManager::RebuildAllNetworks(UWorld* World)
                 ComponentDescription += Device->GetName();
             }
 
-            UE_LOG(LogTemp, Warning,
-                TEXT("[ElectricityNetwork] Network%d: [%s]"),
-                ComponentIndex,
-                *ComponentDescription);
         }
         ++ComponentIndex;
     }

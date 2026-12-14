@@ -33,7 +33,6 @@ void AOxygenGeneratorElectricity::BeginPlay()
 
 bool AOxygenGeneratorElectricity::RefillOxygen(AMyCharacter* Character)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Refill"));
 	if (!Character || !Character->FindItem(1, TEXT("Ice_Cubes")))
 	{
 		return false;

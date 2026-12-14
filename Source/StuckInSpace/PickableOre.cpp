@@ -38,12 +38,10 @@ void APickableOre::Interact_Implementation() {
 		// Use the character's inventory entry point so weight and item-table
 		// handling are consistent with miner collection and other pickups.
 		Character->AddItem(ItemID, 1);
-		UE_LOG(LogTemp, Log, TEXT("Collected pickup %s"), *ItemID.ToString());
 		this->Destroy();
 	}
 	else if (ItemID.IsNone())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Cannot collect %s: ItemID is None"), *GetName());
 	}
 
 }

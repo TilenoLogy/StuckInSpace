@@ -140,7 +140,6 @@ void AMyCharacter::CheckLookedAtObject()
 	LookedAtActor = NewTarget;
 	if (LookedAtActor)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("LookingAtMachine2"));
 		SetMachineHighlight(LookedAtActor, true);
 	}
 }
@@ -189,6 +188,9 @@ void AMyCharacter::DamageLookedAtMachine()
 		if (!Placeable->DestroyedItemID.IsNone())
 		{
 			AddItem(Placeable->DestroyedItemID, 1);
+		}
+		else {
+			UE_LOG(LogTemp, Warning, TEXT("Neznam"));
 		}
 	}
 
@@ -375,7 +377,6 @@ void AMyCharacter::StartRunning(const FInputActionValue& Value)
 		bIsRunning = true;
 		SetActorTickEnabled(true);
 		
-		UE_LOG(LogTemp, Warning, TEXT("StartRunning called"));
 		GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
 		
 	}
@@ -385,23 +386,18 @@ void AMyCharacter::StartRunning(const FInputActionValue& Value)
 void AMyCharacter::StopRunning(const FInputActionValue& Value)
 {
 	bIsRunning = false;
-	UE_LOG(LogTemp, Warning, TEXT("StopRunning called"));
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 
 void AMyCharacter::UseOxygen() {
-	UE_LOG(LogTemp, Warning, TEXT("aUCH"));
 	if (!bSaveZone && Oxygen > 0.0f) {
 		Oxygen = FMath::Max(0.0f, Oxygen - CurrentDrainRate);
-		UE_LOG(LogTemp, Warning, TEXT("Oxygen remaining: %.2f"), Oxygen);
 		UpdateDamageOverlay();
 
 	}
 
 	if (Oxygen <= 0) {
-		UE_LOG(LogTemp, Warning, TEXT("You Died"));
-
 		const FString CurrentLevelName = UGameplayStatics::GetCurrentLevelName(this, true);
 		if (!CurrentLevelName.IsEmpty())
 		{
@@ -442,13 +438,11 @@ bool AMyCharacter::UseItem(FName ItemID, int32 Amount) {
 
 float AMyCharacter::GetItemWeight(FName ItemID) const {
 	if (!ItemDataTable) {
-		UE_LOG(LogTemp, Warning, TEXT("DT doesn't exist"))
 		return 1.0f;
 	}
 	FString Context;
 	FItemData* Row = ItemDataTable->FindRow<FItemData>(ItemID, Context);
 	if (Row) { 
-		UE_LOG(LogTemp, Warning, TEXT("Row found"))
 		return Row->Weight; }
 	return 1.0f;
 }
@@ -464,21 +458,17 @@ float AMyCharacter::GetTotalWeight() const {
 void AMyCharacter::AddItem(FName ItemID, int32 Amount) {
 	if (ItemID.IsNone() || Amount <= 0)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Cannot add item: invalid ItemID or amount (ItemID=%s, Amount=%d)"),
-			*ItemID.ToString(), Amount);
 		return;
 	}
 
 	float ItemWeight = GetItemWeight(ItemID);
 	float NewTotalWeight = GetTotalWeight() + ItemWeight * Amount;
 	if (NewTotalWeight > MaxWeight) {
-		UE_LOG(LogTemp, Warning, TEXT("Cannot add item %s: would exceed max weight!"), *ItemID.ToString());
 		return;
 	}
 
 	if (EquipMiningTool(ItemID))
 	{
-		UE_LOG(LogTemp, Log, TEXT("Equipped mining tool: %s"), *ItemID.ToString());
 	}
 
 	if (ItemDataTable)
@@ -619,7 +609,6 @@ bool AMyCharacter::UpgradeOxygenTank()
 {
 	if (!OxygenTanksDataTable)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Oxygen tanks data table is not set."));
 		return false;
 	}
 
@@ -627,7 +616,6 @@ bool AMyCharacter::UpgradeOxygenTank()
 	const FString Prefix = TEXT("OxygenTank");
 	if (!CurrentTankString.StartsWith(Prefix))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Invalid current oxygen tank ID: %s"), *CurrentTankID.ToString());
 		return false;
 	}
 
@@ -642,7 +630,6 @@ bool AMyCharacter::UpgradeOxygenTank()
 	const FOxygenTankData* NextTank = OxygenTanksDataTable->FindRow<FOxygenTankData>(NextTankID, Context);
 	if (!NextTank)
 	{
-		UE_LOG(LogTemp, Log, TEXT("No oxygen tank upgrade found for %s."), *CurrentTankID.ToString());
 		return false;
 	}
 
@@ -651,8 +638,6 @@ bool AMyCharacter::UpgradeOxygenTank()
 	CurrentDrainRate = NextTank->DrainRate;
 	Oxygen = FMath::Min(Oxygen, MaxOxygen);
 
-	UE_LOG(LogTemp, Log, TEXT("Upgraded oxygen tank to %s. Max oxygen: %.2f, drain rate: %.2f"),
-		*CurrentTankID.ToString(), MaxOxygen, CurrentDrainRate);
 	return true;
 }
 

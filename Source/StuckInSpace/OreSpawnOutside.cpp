@@ -59,7 +59,6 @@ void AOreSpawnOutside::SpawnOre() {
 		return;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("TrySpawning"));
 	TArray<AActor*> Actors;
 	CollisionBox->GetOverlappingActors(Actors);
 
@@ -77,8 +76,6 @@ void AOreSpawnOutside::SpawnOre() {
 			Actor->ActorHasTag("Pickup") ||
 			Actor->IsA<ACharacter>())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("CantSpawn: %s"), *Actor->GetName());
-
 			if (Actor->IsA<AOreNode>())
 			{
 				// If we found a manually placed OreNode close by that doesn't have a SpawnPoint, claim it!

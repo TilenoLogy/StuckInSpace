@@ -64,7 +64,6 @@ void AOreNode::Damage_Implementation()
 {
 
     if (!HealthWidget->IsVisible()) {
-        UE_LOG(LogTemp, Warning, TEXT("invisible"));
         HealthWidget->SetVisibility(true);
     }
 
@@ -87,8 +86,6 @@ void AOreNode::Damage_Implementation()
     }
     else
     {
-        UE_LOG(LogTemp, Warning, TEXT("Unable to break"));
-
         // If a widget class was assigned, create a temporary widget to notify the player
         if (WidgetClass)
         {
@@ -123,10 +120,6 @@ void AOreNode::Damage_Implementation()
         }
 
 
-
-        UE_LOG(LogTemp, Warning, TEXT("Rock hit! Health: %d"), Health);
-
-
         GetWorldTimerManager().ClearTimer(HideWidgetTimer);
 
         GetWorldTimerManager().SetTimer(
@@ -139,8 +132,6 @@ void AOreNode::Damage_Implementation()
 
         if (Health <= 0)
         {
-            UE_LOG(LogTemp, Warning, TEXT("Dropping Iron Ore"));
-
             if (DropClass)
             {
                 AActor* Actor = GetWorld()->SpawnActor<AActor>(
@@ -164,19 +155,13 @@ void AOreNode::Damage_Implementation()
                                 Pickup->ItemID = !DropItemID.IsNone() ? DropItemID : NodeName;
                             }
 
-                            UE_LOG(LogTemp, Log, TEXT("Spawned ore pickup with ItemID %s"),
-                                *Pickup->ItemID.ToString());
                         }
                     Actor->Tags.Add(FName("Pickup"));
                 }
             }
 
             if (SpawnPoint) {
-                UE_LOG(LogTemp, Warning, TEXT("ImCalling"));
                 SpawnPoint->SpawnCall();
-            }
-            else {
-                UE_LOG(LogTemp, Warning, TEXT("NoNo"));
             }
 
             Destroy();
@@ -188,7 +173,6 @@ bool AOreNode::ApplyMiningDamage(int32 ToolTier, int32 DamageAmount)
 {
     if (ToolTier < ToughnessLevel || DamageAmount <= 0 || Health <= 0)
     {
-        UE_LOG(LogTemp, Warning, TEXT("Unable to break ore. Tool tier: %d, required: %d"), ToolTier, ToughnessLevel);
         return false;
     }
 
