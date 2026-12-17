@@ -16,11 +16,14 @@
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraComponent.h"
 #include "BreakInterface.h"
+#include "InteractableInterface.h"
 #include "PlaceableBase.h"
 #include "OxygenGenerator.h"
 #include "OxygenTankData.h"
 #include "DamageOverlayWidget.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Components/MeshComponent.h"
 #include "Components/PrimitiveComponent.h"
 
@@ -120,7 +123,8 @@ void AMyCharacter::CheckLookedAtObject()
 	AActor* NewTarget = nullptr;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, TraceEnd, ECC_Visibility, QueryParams))
 	{
-		APlaceableBase* Placeable = Cast<APlaceableBase>(Hit.GetActor());
+		AActor* HitActor = Hit.GetActor();
+		APlaceableBase* Placeable = Cast<APlaceableBase>(HitActor);
 		if (Placeable && Placeable->bCanBeBroken)
 		{
 			NewTarget = Placeable;
@@ -198,6 +202,30 @@ void AMyCharacter::DamageLookedAtMachine()
 	SetMachineHighlight(TargetToDamage, false);
 	LookedAtActor = nullptr;
 	IBreakInterface::Execute_Damage(TargetToDamage);
+}
+
+void AMyCharacter::RemoveWidgetsFromViewport(
+	const TArray<TSubclassOf<UUserWidget>>& WidgetClasses,
+	TSubclassOf<UUserWidget> CurrentWidgetClass)
+{
+	for (const TSubclassOf<UUserWidget>& WidgetClass : WidgetClasses)
+	{
+		if (!WidgetClass)
+		{
+			continue;
+		}
+
+		TArray<UUserWidget*> Widgets;
+		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this, Widgets, WidgetClass, false);
+
+		for (UUserWidget* Widget : Widgets)
+		{
+			if (Widget && (!CurrentWidgetClass || !Widget->IsA(CurrentWidgetClass)))
+			{
+				Widget->RemoveFromParent();
+			}
+		}
+	}
 }
 
 bool AMyCharacter::SnapActorToGround(AActor* Actor, float TraceDistance)
@@ -330,6 +358,52 @@ void AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 			this,
 			&AMyCharacter::StopRunning);
 
+	}
+
+	PlayerInputComponent->BindKey(
+		EKeys::E,
+		IE_Pressed,
+		this,
+		&AMyCharacter::InteractWithLookedAtObject);
+}
+
+void AMyCharacter::InteractWithLookedAtObject()
+{
+	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldDynamic));
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldStatic));
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_PhysicsBody));
+
+	TArray<AActor*> OverlappingActors;
+	UKismetSystemLibrary::SphereOverlapActors(
+		this,
+		GetActorLocation(),
+		InteractionRadius,
+		ObjectTypes,
+		AActor::StaticClass(),
+		TArray<AActor*>{this},
+		OverlappingActors);
+
+	AActor* ClosestInteractable = nullptr;
+	float ClosestDistanceSquared = TNumericLimits<float>::Max();
+	for (AActor* Actor : OverlappingActors)
+	{
+		if (!IsValid(Actor) || !Actor->Implements<UInteractableInterface>())
+		{
+			continue;
+		}
+
+		const float DistanceSquared = FVector::DistSquared(GetActorLocation(), Actor->GetActorLocation());
+		if (DistanceSquared < ClosestDistanceSquared)
+		{
+			ClosestDistanceSquared = DistanceSquared;
+			ClosestInteractable = Actor;
+		}
+	}
+
+	if (IsValid(ClosestInteractable))
+	{
+		IInteractableInterface::Execute_Interact(ClosestInteractable);
 	}
 }
 
