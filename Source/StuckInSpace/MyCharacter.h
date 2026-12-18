@@ -83,7 +83,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	void RemoveWidgetsFromViewport(
 		const TArray<TSubclassOf<UUserWidget>>& WidgetClasses,
-		TSubclassOf<UUserWidget> CurrentWidgetClass);
+		UUserWidget* WidgetToKeep);
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "UI")
+	UUserWidget* CurrentWidget = nullptr;
 
 	UFUNCTION(BlueprintCallable, Category = "Placement")
 	static bool SnapActorToGround(AActor* Actor, float TraceDistance = 1000.f);
@@ -152,7 +155,7 @@ public:
 	float InteractionDistance = 500.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction", meta = (ClampMin = "0.0"))
-	float InteractionRadius = 150.f;
+	float InteractionRadius = 50.f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	AActor* LookedAtActor = nullptr;

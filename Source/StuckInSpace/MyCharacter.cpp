@@ -26,6 +26,7 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Components/MeshComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/CapsuleComponent.h"
 
 
 // Sets default values
@@ -206,26 +207,56 @@ void AMyCharacter::DamageLookedAtMachine()
 
 void AMyCharacter::RemoveWidgetsFromViewport(
 	const TArray<TSubclassOf<UUserWidget>>& WidgetClasses,
-	TSubclassOf<UUserWidget> CurrentWidgetClass)
+	UUserWidget* WidgetToKeep)
 {
+	CurrentWidget = WidgetToKeep;
+	int32 RemovedWidgetCount = 0;
+
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("RemoveWidgetsFromViewport: keeping widget '%s' (%s)"),
+		*GetNameSafe(WidgetToKeep),
+		WidgetToKeep ? *GetNameSafe(WidgetToKeep->GetClass()) : TEXT("None"));
+
 	for (const TSubclassOf<UUserWidget>& WidgetClass : WidgetClasses)
 	{
 		if (!WidgetClass)
 		{
+			UE_LOG(LogTemp, Warning, TEXT("RemoveWidgetsFromViewport: skipped an invalid widget class."));
 			continue;
 		}
+
+		UE_LOG(
+			LogTemp,
+			Warning,
+			TEXT("RemoveWidgetsFromViewport: checking widget class '%s'."),
+			*GetNameSafe(WidgetClass));
 
 		TArray<UUserWidget*> Widgets;
 		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this, Widgets, WidgetClass, false);
 
 		for (UUserWidget* Widget : Widgets)
 		{
-			if (Widget && (!CurrentWidgetClass || !Widget->IsA(CurrentWidgetClass)))
+			if (Widget && Widget != WidgetToKeep)
 			{
+				UE_LOG(
+					LogTemp,
+					Log,
+					TEXT("RemoveWidgetsFromViewport: removing widget '%s' (%s)."),
+					*GetNameSafe(Widget),
+					*GetNameSafe(Widget->GetClass()));
 				Widget->RemoveFromParent();
+				++RemovedWidgetCount;
 			}
 		}
 	}
+
+	UE_LOG(
+		LogTemp,
+		Log,
+		TEXT("RemoveWidgetsFromViewport: removed %d widget(s)."),
+		RemovedWidgetCount);
 }
 
 bool AMyCharacter::SnapActorToGround(AActor* Actor, float TraceDistance)
@@ -375,9 +406,13 @@ void AMyCharacter::InteractWithLookedAtObject()
 	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_PhysicsBody));
 
 	TArray<AActor*> OverlappingActors;
+	const FVector InteractionCenter = GetActorLocation() - FVector(
+		0.f,
+		0.f,
+		GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 	UKismetSystemLibrary::SphereOverlapActors(
 		this,
-		GetActorLocation(),
+		InteractionCenter,
 		InteractionRadius,
 		ObjectTypes,
 		AActor::StaticClass(),
