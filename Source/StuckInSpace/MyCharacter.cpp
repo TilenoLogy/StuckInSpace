@@ -21,6 +21,7 @@
 #include "OxygenGenerator.h"
 #include "OxygenTankData.h"
 #include "DamageOverlayWidget.h"
+#include "Blueprint/UserWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
@@ -41,6 +42,16 @@ AMyCharacter::AMyCharacter()
 void AMyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (InteractionPromptWidgetClass)
+	{
+		InteractionPromptWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionPromptWidgetClass);
+		if (InteractionPromptWidget)
+		{
+			InteractionPromptWidget->AddToViewport();
+			InteractionPromptWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
 
 	if (DamageOverlayWidgetClass)
 	{
@@ -69,12 +80,16 @@ void AMyCharacter::BeginPlay()
 			}
 		}
 	}
+
+	AddItem(FName(TEXT("Basic_Wire")), 1);
 }
 
 // Called every frame
 void AMyCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	UpdateInteractionPrompt();
 
 	if (PlayerMode == EPlayerMode::Destruction)
 	{
@@ -398,7 +413,7 @@ void AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 		&AMyCharacter::InteractWithLookedAtObject);
 }
 
-void AMyCharacter::InteractWithLookedAtObject()
+AActor* AMyCharacter::FindClosestInteractable()
 {
 	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
 	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldDynamic));
@@ -436,7 +451,29 @@ void AMyCharacter::InteractWithLookedAtObject()
 		}
 	}
 
-	if (IsValid(ClosestInteractable))
+	return ClosestInteractable;
+}
+
+void AMyCharacter::UpdateInteractionPrompt()
+{
+	if (!InteractionPromptWidget)
+	{
+		return;
+	}
+
+	const bool bShouldShowPrompt = IsValid(FindClosestInteractable());
+	const ESlateVisibility DesiredVisibility = bShouldShowPrompt
+		? ESlateVisibility::Visible
+		: ESlateVisibility::Hidden;
+	if (InteractionPromptWidget->GetVisibility() != DesiredVisibility)
+	{
+		InteractionPromptWidget->SetVisibility(DesiredVisibility);
+	}
+}
+
+void AMyCharacter::InteractWithLookedAtObject()
+{
+	if (AActor* ClosestInteractable = FindClosestInteractable())
 	{
 		IInteractableInterface::Execute_Interact(ClosestInteractable);
 	}

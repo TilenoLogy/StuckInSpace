@@ -4,9 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "PlaceableBase.h"
-#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Blueprint/UserWidget.h"
 #include "MachineBase.generated.h"
 
 UCLASS()
@@ -28,33 +26,7 @@ public:
 
 
 	UPROPERTY(VisibleAnywhere)
-	UBoxComponent* Box;
-
-	UPROPERTY(VisibleAnywhere)
 	UStaticMeshComponent* Mesh;
-
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
-	TSubclassOf<UUserWidget> InteractionWidgetClass;
-
-	UPROPERTY()
-	UUserWidget* InteractionWidget;
-
-	UFUNCTION()
-	void OnBoxBeginOverlap(
-		UPrimitiveComponent* OverlappedComponent,
-		AActor* OtherActor,
-		UPrimitiveComponent* OtherComp,
-		int32 OtherBodyIndex,
-		bool bFromSweep,
-		const FHitResult& SweepResult);
-
-	UFUNCTION()
-	void OnBoxEndOverlap(
-		UPrimitiveComponent* OverlappedComponent,
-		AActor* OtherActor,
-		UPrimitiveComponent* OtherComp,
-		int32 OtherBodyIndex);
 
 };
 

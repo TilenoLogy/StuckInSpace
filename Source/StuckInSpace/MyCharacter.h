@@ -155,7 +155,13 @@ public:
 	float InteractionDistance = 500.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction", meta = (ClampMin = "0.0"))
-	float InteractionRadius = 50.f;
+	float InteractionRadius = 60.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
+	TSubclassOf<UUserWidget> InteractionPromptWidgetClass;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Interaction")
+	UUserWidget* InteractionPromptWidget = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	AActor* LookedAtActor = nullptr;
@@ -257,4 +263,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Oxygen")
 	UDataTable* OxygenTanksDataTable;
+
+private:
+	AActor* FindClosestInteractable();
+	void UpdateInteractionPrompt();
 };
