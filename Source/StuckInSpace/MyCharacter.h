@@ -267,4 +267,10 @@ public:
 private:
 	AActor* FindClosestInteractable();
 	void UpdateInteractionPrompt();
+
+	UPROPERTY(Transient)
+	AActor* ActiveInteractionMachine = nullptr;
+
+	UPROPERTY(Transient)
+	UUserWidget* ActiveMachineWidget = nullptr;
 };

@@ -28,6 +28,9 @@ public:
 	virtual void Damage_Implementation() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
+	bool bCanInteract = true;
+
 	void DestroyConnectedWires();
 
 	UFUNCTION(BlueprintCallable, Category = "Electricity")

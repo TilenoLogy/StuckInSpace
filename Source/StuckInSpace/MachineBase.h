@@ -24,6 +24,8 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
+	bool bCanInteract = true;
 
 	UPROPERTY(VisibleAnywhere)
 	UStaticMeshComponent* Mesh;

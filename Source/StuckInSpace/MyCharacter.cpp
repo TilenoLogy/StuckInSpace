@@ -18,6 +18,10 @@
 #include "BreakInterface.h"
 #include "InteractableInterface.h"
 #include "PlaceableBase.h"
+#include "MachineBase.h"
+#include "ElectricityMachineBase.h"
+#include "WireBase.h"
+#include "EngineUtils.h"
 #include "OxygenGenerator.h"
 #include "OxygenTankData.h"
 #include "DamageOverlayWidget.h"
@@ -211,6 +215,21 @@ void AMyCharacter::DamageLookedAtMachine()
 		}
 		else {
 			UE_LOG(LogTemp, Warning, TEXT("Neznam"));
+		}
+
+		if (AElectricityMachineBase* ElectricityMachine = Cast<AElectricityMachineBase>(Placeable))
+		{
+			if (UWorld* World = GetWorld())
+			{
+				for (TActorIterator<AWireBase> It(World); It; ++It)
+				{
+					AWireBase* Wire = *It;
+					if (IsValid(Wire) && (Wire->FirstMachine == ElectricityMachine || Wire->SecondMachine == ElectricityMachine))
+					{
+						AddItem(Wire->DestroyedItemID, 1);
+					}
+				}
+			}
 		}
 	}
 
@@ -443,6 +462,17 @@ AActor* AMyCharacter::FindClosestInteractable()
 			continue;
 		}
 
+		if (const AMachineBase* Machine = Cast<AMachineBase>(Actor); Machine && !Machine->bCanInteract)
+		{
+			continue;
+		}
+
+		if (const AElectricityMachineBase* ElectricityMachine = Cast<AElectricityMachineBase>(Actor);
+			ElectricityMachine && !ElectricityMachine->bCanInteract)
+		{
+			continue;
+		}
+
 		const float DistanceSquared = FVector::DistSquared(GetActorLocation(), Actor->GetActorLocation());
 		if (DistanceSquared < ClosestDistanceSquared)
 		{
@@ -456,6 +486,48 @@ AActor* AMyCharacter::FindClosestInteractable()
 
 void AMyCharacter::UpdateInteractionPrompt()
 {
+	if (IsValid(ActiveInteractionMachine))
+	{
+		TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
+		ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldDynamic));
+		ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldStatic));
+		ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_PhysicsBody));
+
+		TArray<AActor*> OverlappingActors;
+		const FVector InteractionCenter = GetActorLocation() - FVector(
+			0.f,
+			0.f,
+			GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		UKismetSystemLibrary::SphereOverlapActors(
+			this,
+			InteractionCenter,
+			InteractionRadius,
+			ObjectTypes,
+			AActor::StaticClass(),
+			TArray<AActor*>{this},
+			OverlappingActors);
+
+		if (!OverlappingActors.Contains(ActiveInteractionMachine))
+		{
+			if (IsValid(ActiveMachineWidget))
+			{
+				ActiveMachineWidget->RemoveFromParent();
+				if (CurrentWidget == ActiveMachineWidget)
+				{
+					CurrentWidget = nullptr;
+					if (APlayerController* PC = Cast<APlayerController>(GetController()))
+					{
+						PC->SetInputMode(FInputModeGameOnly());
+						PC->bShowMouseCursor = false;
+					}
+				}
+			}
+
+			ActiveInteractionMachine = nullptr;
+			ActiveMachineWidget = nullptr;
+		}
+	}
+
 	if (!InteractionPromptWidget)
 	{
 		return;
@@ -475,7 +547,16 @@ void AMyCharacter::InteractWithLookedAtObject()
 {
 	if (AActor* ClosestInteractable = FindClosestInteractable())
 	{
+		UUserWidget* PreviousWidget = CurrentWidget;
 		IInteractableInterface::Execute_Interact(ClosestInteractable);
+
+		const bool bIsMachine = Cast<AMachineBase>(ClosestInteractable) != nullptr ||
+			Cast<AElectricityMachineBase>(ClosestInteractable) != nullptr;
+		if (bIsMachine && CurrentWidget != PreviousWidget && IsValid(CurrentWidget))
+		{
+			ActiveInteractionMachine = ClosestInteractable;
+			ActiveMachineWidget = CurrentWidget;
+		}
 	}
 }
 
